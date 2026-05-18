@@ -1,0 +1,36 @@
+schema_version = 1
+name = "sample-pump-amm-caliper"
+cache_dir = ".caliper/fixtures"
+jobs = 8
+
+# Resolve the Delorean/Penrose RPC endpoint from:
+#   CALIPER_DELOREAN_RPC_URL
+# or:
+#   CALIPER_DELOREAN_RPC_BASE_URL + CALIPER_DELOREAN_RPC_KEY
+# Legacy CANARY_DELOREAN_RPC_* variables are also accepted.
+
+# Candidate replay is optional. If omitted, `run` still proves baseline parity.
+# [program]
+# id = "pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA"
+# current = true
+# dump_dir = ".caliper/programs/current"
+#
+# Or compare every fixture against a candidate artifact:
+# [program]
+# id = "pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA"
+# candidate_elf = "target/deploy/candidate.so"
+
+[corpus]
+source = "explicit"
+
+[[corpus.transactions]]
+signature = "WRM4dvtB32k261TTsn2nc4ini9VvWrB1NBLCQdtZk1FRycp54VTuaDikufLk1E2MANthZjQQS6skzeis2W3bvNA"
+label = "delorean-reference-pump-buy"
+
+[oracle]
+status = "exact"
+post_accounts = "exact"
+return_data = "exact"
+
+[oracle.compute_units]
+mode = "exact"

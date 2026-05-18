@@ -1,0 +1,135 @@
+schema_version = 1
+name = "tokenkeg-top-level-balanced"
+cache_dir = ".caliper/fixtures"
+jobs = 8
+
+[program]
+id = "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+baseline_elf = ".caliper/programs/tokenkeg.spl-token-3.5.0.so"
+candidate_elf = ".caliper/programs/tokenkeg.p-token.so"
+
+[corpus]
+source = "program-top-level"
+program_id = "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+discriminator_bytes = 1
+per_discriminator = 100
+include_failed = true
+# Default is false: a production gate should fail to lock unless every
+# requested discriminator bucket is complete.
+allow_incomplete = false
+# replace_spl_token_with_p_token activated at slot 419472000. This feature
+# requirement prevents current p-token-era transactions from being used as the
+# old Tokenkeg baseline. Provide `before` with a Tokenkeg signature before that
+# rollout before running this full corpus.
+required_inactive_features = ["ptokFjwyJtrwCa9Kgo9xoDS59V4QccBGEaRFnRPnSdP"]
+# before = "<Tokenkeg signature before slot 419472000>"
+
+[[corpus.expected_discriminators]]
+discriminator = "0x00"
+label = "InitializeMint"
+
+[[corpus.expected_discriminators]]
+discriminator = "0x01"
+label = "InitializeAccount"
+
+[[corpus.expected_discriminators]]
+discriminator = "0x02"
+label = "InitializeMultisig"
+
+[[corpus.expected_discriminators]]
+discriminator = "0x03"
+label = "Transfer"
+
+[[corpus.expected_discriminators]]
+discriminator = "0x04"
+label = "Approve"
+
+[[corpus.expected_discriminators]]
+discriminator = "0x05"
+label = "Revoke"
+
+[[corpus.expected_discriminators]]
+discriminator = "0x06"
+label = "SetAuthority"
+
+[[corpus.expected_discriminators]]
+discriminator = "0x07"
+label = "MintTo"
+
+[[corpus.expected_discriminators]]
+discriminator = "0x08"
+label = "Burn"
+
+[[corpus.expected_discriminators]]
+discriminator = "0x09"
+label = "CloseAccount"
+
+[[corpus.expected_discriminators]]
+discriminator = "0x0a"
+label = "FreezeAccount"
+
+[[corpus.expected_discriminators]]
+discriminator = "0x0b"
+label = "ThawAccount"
+
+[[corpus.expected_discriminators]]
+discriminator = "0x0c"
+label = "TransferChecked"
+
+[[corpus.expected_discriminators]]
+discriminator = "0x0d"
+label = "ApproveChecked"
+
+[[corpus.expected_discriminators]]
+discriminator = "0x0e"
+label = "MintToChecked"
+
+[[corpus.expected_discriminators]]
+discriminator = "0x0f"
+label = "BurnChecked"
+
+[[corpus.expected_discriminators]]
+discriminator = "0x10"
+label = "InitializeAccount2"
+
+[[corpus.expected_discriminators]]
+discriminator = "0x11"
+label = "SyncNative"
+
+[[corpus.expected_discriminators]]
+discriminator = "0x12"
+label = "InitializeAccount3"
+
+[[corpus.expected_discriminators]]
+discriminator = "0x13"
+label = "InitializeMultisig2"
+
+[[corpus.expected_discriminators]]
+discriminator = "0x14"
+label = "InitializeMint2"
+
+[[corpus.expected_discriminators]]
+discriminator = "0x15"
+label = "GetAccountDataSize"
+
+[[corpus.expected_discriminators]]
+discriminator = "0x16"
+label = "InitializeImmutableOwner"
+
+[[corpus.expected_discriminators]]
+discriminator = "0x17"
+label = "AmountToUiAmount"
+
+[[corpus.expected_discriminators]]
+discriminator = "0x18"
+label = "UiAmountToAmount"
+
+[oracle]
+status = "exact"
+post_accounts = "exact"
+return_data = "exact"
+
+[oracle.compute_units]
+mode = "max-ratio"
+numerator = 1
+denominator = 10

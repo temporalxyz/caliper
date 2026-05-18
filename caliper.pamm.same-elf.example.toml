@@ -1,0 +1,28 @@
+schema_version = 1
+name = "sample-pump-amm-same-elf-caliper"
+cache_dir = ".caliper/fixtures"
+jobs = 8
+
+# Delorean/Penrose RPC comes from CALIPER_DELOREAN_RPC_URL or
+# CALIPER_DELOREAN_RPC_BASE_URL + CALIPER_DELOREAN_RPC_KEY.
+# Legacy CANARY_DELOREAN_RPC_* variables are also accepted.
+
+[program]
+id = "pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA"
+current = true
+dump_dir = ".caliper/programs/pamm-current"
+
+[corpus]
+source = "explicit"
+
+[[corpus.transactions]]
+signature = "WRM4dvtB32k261TTsn2nc4ini9VvWrB1NBLCQdtZk1FRycp54VTuaDikufLk1E2MANthZjQQS6skzeis2W3bvNA"
+label = "delorean-reference-pump-buy"
+
+[oracle]
+status = "exact"
+post_accounts = "exact"
+return_data = "exact"
+
+[oracle.compute_units]
+mode = "exact"

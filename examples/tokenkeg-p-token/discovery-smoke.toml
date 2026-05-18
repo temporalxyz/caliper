@@ -1,0 +1,33 @@
+schema_version = 1
+name = "tokenkeg-top-level-balanced-smoke"
+cache_dir = ".caliper/fixtures"
+jobs = 8
+
+[program]
+id = "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+baseline_elf = ".caliper/programs/tokenkeg.spl-token-3.5.0.so"
+candidate_elf = ".caliper/programs/tokenkeg.p-token.so"
+
+[corpus]
+source = "program-top-level"
+program_id = "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+discriminator_bytes = 1
+per_discriminator = 1
+include_failed = true
+# Keep the smoke bounded. The selected buckets still have to be complete, and
+# discovery skips fixtures that do not self-replay exactly.
+max_signatures = 1000
+
+[[corpus.expected_discriminators]]
+discriminator = "0x0c"
+label = "TransferChecked"
+
+[oracle]
+status = "exact"
+post_accounts = "exact"
+return_data = "exact"
+
+[oracle.compute_units]
+mode = "max-ratio"
+numerator = 1
+denominator = 10

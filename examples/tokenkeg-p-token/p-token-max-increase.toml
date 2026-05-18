@@ -1,0 +1,24 @@
+schema_version = 1
+name = "tokenkeg-p-token-candidate-max-increase"
+cache_dir = ".caliper/fixtures"
+jobs = 8
+
+[program]
+id = "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+candidate_elf = ".caliper/programs/tokenkeg.p-token.so"
+
+[corpus]
+source = "explicit"
+
+[[corpus.transactions]]
+signature = "WRM4dvtB32k261TTsn2nc4ini9VvWrB1NBLCQdtZk1FRycp54VTuaDikufLk1E2MANthZjQQS6skzeis2W3bvNA"
+label = "delorean-reference-pump-buy-tokenkeg-path"
+
+[oracle]
+status = "exact"
+post_accounts = "exact"
+return_data = "exact"
+
+[oracle.compute_units]
+mode = "max-increase"
+max_increase = 10
