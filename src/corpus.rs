@@ -185,6 +185,7 @@ fn lock_program_top_level_fixtures(
             before.as_deref(),
             spec.corpus.until.as_deref(),
             page_limit,
+            cache.signer(),
         )?;
         if page.is_empty() {
             exhausted_history = true;
@@ -327,7 +328,11 @@ fn try_lock_discovered_signature(
     signature_info: &SignatureInfo,
     counts: &mut BTreeMap<String, usize>,
 ) -> Result<DiscoveryDecision> {
-    let Some(rpc_transaction) = fetch_transaction(context.rpc_endpoint, &signature_info.signature)?
+    let Some(rpc_transaction) = fetch_transaction(
+        context.rpc_endpoint,
+        &signature_info.signature,
+        context.cache.signer(),
+    )?
     else {
         return Ok(DiscoveryDecision::MissingRpcTransaction);
     };

@@ -10,11 +10,12 @@ mod penrose;
 mod replay;
 mod report;
 mod spec;
+mod x402;
 
 use {
     anyhow::{Context, Result},
     clap::Parser,
-    cli::{CheckArgs, Cli, Commands, ReplayArgs},
+    cli::{CheckArgs, Cli, Commands, ReplayArgs, TopupArgs},
     corpus::{build_lock, load_lock, print_lock_summary, save_lock},
     endpoint::resolve_endpoint,
     export::export_program_elf,
@@ -32,6 +33,7 @@ use {
         path::Path,
         sync::Mutex,
     },
+    x402::RequestSigner,
 };
 
 fn main() -> Result<()> {
@@ -46,7 +48,7 @@ fn main() -> Result<()> {
                 args.endpoint_env.as_deref(),
                 "--endpoint",
             )?;
-            let cache = FixtureCache::new(args.cache_dir);
+            let cache = fixture_cache(args.cache_dir)?;
             let cached = cache
                 .load_or_fetch(&args.signature, &endpoint.url)
                 .with_context(|| format!("failed to load fixture for {}", args.signature))?;
@@ -67,7 +69,7 @@ fn main() -> Result<()> {
         }
         Commands::Inspect(args) => {
             let lock = load_lock(&args.lock)?;
-            let cache = FixtureCache::new(args.cache_dir);
+            let cache = fixture_cache(args.cache_dir)?;
             let inspections = lock
                 .fixtures
                 .iter()
@@ -100,7 +102,7 @@ fn main() -> Result<()> {
         Commands::Lock(args) => {
             configure_jobs(args.jobs)?;
             let spec = CaliperSpec::load(&args.spec)?;
-            let cache = FixtureCache::new(spec.cache_dir_path());
+            let cache = fixture_cache(spec.cache_dir_path())?;
             let lock = build_lock(&spec, &cache)?;
             save_lock(&lock, &args.output)?;
             println!(
@@ -116,7 +118,7 @@ fn main() -> Result<()> {
             configure_jobs(args.jobs.or(spec.jobs))?;
             let lock = load_lock(&args.lock)?;
             validate_lock_for_spec(&spec, &lock, false)?;
-            let cache = FixtureCache::new(spec.cache_dir_path());
+            let cache = fixture_cache(spec.cache_dir_path())?;
             let oracle = spec.oracle_policy();
             let historical_oracle = OraclePolicy::default();
 
@@ -223,9 +225,25 @@ fn main() -> Result<()> {
                 std::process::exit(1);
             }
         }
+        Commands::Topup(args) => topup_credits(args)?,
     }
 
     Ok(())
+}
+
+fn topup_credits(args: TopupArgs) -> Result<()> {
+    let endpoint = resolve_endpoint(
+        args.endpoint.as_deref(),
+        args.endpoint_env.as_deref(),
+        "--endpoint",
+    )?;
+    x402::topup(&endpoint.url)
+}
+
+/// Build a fixture cache with the x402 payer (if any) resolved from the
+/// environment. When `CALIPER_X402_KEYPAIR` is unset, no headers are signed.
+fn fixture_cache(root: std::path::PathBuf) -> Result<FixtureCache> {
+    Ok(FixtureCache::new(root).with_signer(RequestSigner::from_env()?))
 }
 
 fn check_caliper(args: CheckArgs) -> Result<()> {
@@ -252,7 +270,7 @@ fn check_caliper(args: CheckArgs) -> Result<()> {
 
     let lock = load_lock(&lock_path)?;
     validate_lock_for_spec(&spec, &lock, args.require_complete_coverage)?;
-    let cache = FixtureCache::new(spec.cache_dir_path());
+    let cache = fixture_cache(spec.cache_dir_path())?;
     validate_cached_fixtures(&lock, &cache)?;
 
     println!("lock       : OK {}", lock_path.display());
@@ -414,7 +432,7 @@ fn replay_signatures(args: ReplayArgs) -> Result<()> {
         .map(|spec| ProgramReplacement::parse(spec))
         .collect::<Result<Vec<_>>>()?;
 
-    let cache = FixtureCache::new(args.cache_dir);
+    let cache = fixture_cache(args.cache_dir)?;
     let oracle = OraclePolicy::default();
     let jsonl = args
         .jsonl

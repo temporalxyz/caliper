@@ -52,6 +52,39 @@ Do not commit the credential-bearing RPC URL. Caliper redacts endpoint paths in
 new lockfiles, reports, and terminal output. Keep `.caliper/` local; it contains
 fixtures, exported programs, run reports, and other generated artifacts.
 
+## x402 Payment Support
+
+For x402-gated Delorean/Penrose endpoints, Caliper can sign each outbound
+JSON-RPC request and top up credits when they run out.
+
+```bash
+# base58-encoded payer secret key (the format Keypair::from_base58_string accepts)
+export CALIPER_X402_KEYPAIR='<base58-secret-key>'
+# optional: mainnet RPC used only by `caliper topup` (default: api.mainnet-beta.solana.com)
+export CALIPER_X402_RPC_URL='https://api.mainnet-beta.solana.com'
+```
+
+- **Spend (automatic).** When `CALIPER_X402_KEYPAIR` is set, every gated request
+  carries `X-Wallet`, `X-Timestamp`, `X-Nonce`, and `X-Signature` headers. The
+  signature is a detached Ed25519 signature, base58-encoded, over the exact
+  string `"POST <path>\n<timestamp>\n<nonce>"`, where `<path>` is the endpoint
+  pathname (e.g. `/rpc`). This applies to `lock`, `run`, `replay`, `inspect`,
+  and `export-program`. When the variable is unset, Caliper behaves exactly as
+  before and adds no headers.
+- **Topup (occasional).** When you are out of credits, refill them with a USDC
+  payment over the x402 protocol:
+
+  ```bash
+  caliper topup --endpoint '<gated-endpoint-url>'
+  ```
+
+  This POSTs to the endpoint's `/topup` path and lets the x402 middleware
+  handle the `402 -> pay -> retry` flow. It is the only command that performs a
+  payment, and the only one that uses an async runtime internally.
+
+The keypair is read only at request time and is never logged or printed. Builds
+and unit tests require no keypair or network access.
+
 ## What Is Locked
 
 `caliper lock` resolves the corpus and writes a lockfile with:

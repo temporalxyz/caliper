@@ -1,4 +1,5 @@
 use {
+    crate::x402::{endpoint_path, RequestSigner},
     anyhow::{anyhow, Context, Result},
     base64::prelude::*,
     serde::Deserialize,
@@ -8,15 +9,32 @@ use {
     std::{fs, path::PathBuf},
 };
 
+/// Build a `ureq` POST request for `endpoint`, attaching the four x402 spend
+/// headers when a payer is configured. Shared by every gated JSON-RPC call so
+/// the signing logic lives in exactly one place.
+fn signed_post(endpoint: &str, signer: Option<&RequestSigner>) -> Result<ureq::Request> {
+    let request = ureq::post(endpoint);
+    let Some(signer) = signer else {
+        return Ok(request);
+    };
+    let path = endpoint_path(endpoint);
+    let headers = signer.sign_request(&path)?;
+    Ok(request
+        .set("X-Wallet", &headers.wallet)
+        .set("X-Timestamp", &headers.timestamp)
+        .set("X-Nonce", &headers.nonce)
+        .set("X-Signature", &headers.signature))
+}
+
 #[derive(Debug, Clone)]
 pub struct CachedFixture {
     pub bytes: Vec<u8>,
     pub sha256: String,
 }
 
-#[derive(Debug, Clone)]
 pub struct FixtureCache {
     root: PathBuf,
+    signer: Option<RequestSigner>,
 }
 
 #[derive(Debug, Clone)]
@@ -36,7 +54,18 @@ pub struct RpcTransaction {
 
 impl FixtureCache {
     pub fn new(root: PathBuf) -> Self {
-        Self { root }
+        Self { root, signer: None }
+    }
+
+    /// Attach a resolved x402 payer used to sign gated fixture fetches.
+    pub fn with_signer(mut self, signer: Option<RequestSigner>) -> Self {
+        self.signer = signer;
+        self
+    }
+
+    /// The resolved x402 payer, if any, for signing direct JSON-RPC calls.
+    pub fn signer(&self) -> Option<&RequestSigner> {
+        self.signer.as_ref()
     }
 
     pub fn load_or_fetch(&self, signature: &str, endpoint: &str) -> Result<CachedFixture> {
@@ -48,7 +77,7 @@ impl FixtureCache {
             return self.load_by_signature(signature);
         }
 
-        let bytes = fetch_fixture_bytes(signature, endpoint)?;
+        let bytes = fetch_fixture_bytes(signature, endpoint, self.signer.as_ref())?;
         let sha256 = sha256_hex(&bytes);
         let by_hash = self.root.join("by-hash").join(format!("{sha256}.bin"));
 
@@ -86,6 +115,7 @@ pub fn fetch_signatures_for_address(
     before: Option<&str>,
     until: Option<&str>,
     limit: usize,
+    signer: Option<&RequestSigner>,
 ) -> Result<Vec<SignatureInfo>> {
     let limit = limit.clamp(1, 1000);
     let mut config = json!({ "limit": limit });
@@ -103,7 +133,7 @@ pub fn fetch_signatures_for_address(
         "params": [address, config],
     });
 
-    let response: Value = ureq::post(endpoint)
+    let response: Value = signed_post(endpoint, signer)?
         .send_json(request)
         .with_context(|| format!("RPC getSignaturesForAddress failed for {address}"))?
         .into_json()
@@ -133,7 +163,11 @@ pub fn fetch_signatures_for_address(
         .collect())
 }
 
-pub fn fetch_transaction(endpoint: &str, signature: &str) -> Result<Option<RpcTransaction>> {
+pub fn fetch_transaction(
+    endpoint: &str,
+    signature: &str,
+    signer: Option<&RequestSigner>,
+) -> Result<Option<RpcTransaction>> {
     let request = json!({
         "jsonrpc": "2.0",
         "id": 1,
@@ -148,7 +182,7 @@ pub fn fetch_transaction(endpoint: &str, signature: &str) -> Result<Option<RpcTr
         ],
     });
 
-    let response: Value = ureq::post(endpoint)
+    let response: Value = signed_post(endpoint, signer)?
         .send_json(request)
         .with_context(|| format!("RPC getTransaction failed for {signature}"))?
         .into_json()
@@ -198,7 +232,11 @@ pub fn fetch_transaction(endpoint: &str, signature: &str) -> Result<Option<RpcTr
     }))
 }
 
-fn fetch_fixture_bytes(signature: &str, endpoint: &str) -> Result<Vec<u8>> {
+fn fetch_fixture_bytes(
+    signature: &str,
+    endpoint: &str,
+    signer: Option<&RequestSigner>,
+) -> Result<Vec<u8>> {
     let request = json!({
         "jsonrpc": "2.0",
         "id": 1,
@@ -206,7 +244,7 @@ fn fetch_fixture_bytes(signature: &str, endpoint: &str) -> Result<Vec<u8>> {
         "params": [signature],
     });
 
-    let response: Value = ureq::post(endpoint)
+    let response: Value = signed_post(endpoint, signer)?
         .send_json(request)
         .with_context(|| format!("Penrose request failed for {signature}"))?
         .into_json()
