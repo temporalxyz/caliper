@@ -20,6 +20,7 @@ agave-feature-set = "3.1.0"
 anyhow = "1.0.100"
 base64 = "0.22.1"
 bincode = "1.3.3"
+bs58 = "0.5.1"
 clap = { version = "4.5.53", features = ["derive"] }
 hex = "0.4.3"
 litesvm = { version = "0.12.0", features = ["persistence-internal"] }
@@ -30,15 +31,23 @@ sha2 = "0.10.9"
 solana-account = "3.2.0"
 solana-address-lookup-table-interface = { version = "3.1.0", features = ["bincode", "bytemuck"] }
 solana-address = "2.6.0"
+solana-client = "3.1.4"
 solana-hash = "3.1.0"
+solana-keypair = "3.1.0"
 solana-loader-v3-interface = "6.1.0"
 solana-loader-v4-interface = "3.1.0"
 solana-rent = "3.0.0"
 solana-sdk-ids = "3.0.0"
 solana-message = "3.1.0"
+solana-signature = "3.0.0"
+solana-signer = "3.0.0"
 solana-transaction = { version = "3.0.0", features = ["bincode", "verify"] }
 solana-transaction-context = "3.1.0"
 solana-transaction-error = { version = "3.2.0", features = ["serde"] }
+tokio = { version = "1.35", features = ["rt", "rt-multi-thread", "macros"] }
 toml = "0.9.8"
 ureq = { version = "2.12.1", features = ["json"] }
 wincode = { version = "=0.4.9", features = ["derive"] }
+x402-chain-solana = { version = "1.4.11", features = ["client"] }
+x402-reqwest = "1.4.11"
+reqwest = "0.13"

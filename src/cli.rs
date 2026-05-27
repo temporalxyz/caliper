@@ -30,6 +30,10 @@ pub enum Commands {
     Replay(ReplayArgs),
     #[command(about = "Run the full historical caliper gate from a spec and lockfile")]
     Run(RunArgs),
+    #[command(
+        about = "Refill x402 credits for the gated Delorean/Penrose endpoint via a USDC payment"
+    )]
+    Topup(TopupArgs),
 }
 
 #[derive(Debug, Args)]
@@ -166,4 +170,16 @@ pub struct RunArgs {
 
     #[arg(long, help = "Parallel worker count")]
     pub jobs: Option<usize>,
+}
+
+#[derive(Debug, Args)]
+pub struct TopupArgs {
+    #[arg(long, help = "Gated Delorean/Penrose endpoint URL to top up")]
+    pub endpoint: Option<String>,
+
+    #[arg(
+        long,
+        help = "Environment variable containing the gated Delorean/Penrose endpoint URL"
+    )]
+    pub endpoint_env: Option<String>,
 }
